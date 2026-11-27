@@ -50,6 +50,15 @@ def find_intent(db, session, source, action):
     return _intent(row) if row is not None else None
 
 
+def find_adjust_intent(db, session, source, action):
+    row = db.execute('''SELECT e.session, e.fixture, e.seq, e.source, e.action, i.delta
+                        FROM emissions AS e JOIN action_intents AS i USING (session, seq)
+                        WHERE e.session = ? AND e.source = ? AND e.action = ?
+                          AND e.kind = 'adjust' ''',
+                     (session, source, action)).fetchone()
+    return _intent(row) if row is not None else None
+
+
 def record_withdrawal(db, emission, target):
     db.execute('INSERT INTO withdrawals VALUES (?, ?, ?)',
                (emission.session, emission.seq, target.seq))

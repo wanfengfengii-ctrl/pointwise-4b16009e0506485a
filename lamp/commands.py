@@ -2,6 +2,7 @@ from dataclasses import asdict
 
 from lamp.action_history import (
     ensure_action_schema,
+    find_adjust_intent,
     find_intent,
     list_effective_intents,
     record_intent,
@@ -16,6 +17,7 @@ from lamp.emissions import (
     read_first_emission,
     read_initial_emissions,
 )
+from lamp.fades import abort_fixture_fades, ensure_fade_schema, seal_session_fades
 from lamp.levels import advance_level, replay_levels
 from service_support import Problem, database, integer_field, text_field, valid_level
 
@@ -43,6 +45,7 @@ def initialize_execution_store(path):
         )''')
         ensure_emission_schema(db)
         ensure_action_schema(db)
+        ensure_fade_schema(db)
 
 
 def _session(db, session):
@@ -88,7 +91,7 @@ def _active_binding(db, session, fixture):
 
 def _receipt(db, emission):
     result = asdict(emission)
-    if emission.kind == 'adjust':
+    if emission.kind in ('adjust', 'fade'):
         intent = find_intent(db, emission.session, emission.source, emission.action)
         if intent is None:
             raise Problem(503, 'intent_unavailable')
@@ -132,6 +135,8 @@ def apply_delta(path, session, fixture, source, action, delta):
         level = advance_level(current.level, delta)
         emitted = append_emission(db, session, fixture, source, 'adjust', action, level)
         record_intent(db, emitted, delta)
+        if source == 'local':
+            abort_fixture_fades(db, session, fixture)
         return {**asdict(emitted), 'delta': delta}
 
 
@@ -145,7 +150,7 @@ def _apply_withdrawal(db, session, fixture, action, target_action):
             raise Problem(409, 'request_conflict')
         return None
     initial = _active_binding(db, session, fixture)
-    target = find_intent(db, session, 'desk', target_action)
+    target = find_adjust_intent(db, session, 'desk', target_action)
     if target is None or target.fixture != fixture:
         db.execute('INSERT INTO target_refusals VALUES (?, ?, ?, ?)',
                    (session, action, fixture, target_action))
@@ -184,6 +189,7 @@ def seal_session(path, session):
         if cutoff is None:
             cutoff = last_sequence(db, session)
             db.execute('UPDATE lamp_sessions SET cutoff = ? WHERE session = ?', (cutoff, session))
+            seal_session_fades(db, session)
     return {'session': session, 'cutoff': cutoff}
 
 

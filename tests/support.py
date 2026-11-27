@@ -207,6 +207,17 @@ class RehearsalCase(unittest.TestCase):
     def withdraw(self, action='W', target='A', *, session='R1', fixture='F1'):
         return self.post('/withdraw', session=session, fixture=fixture, action=action, target=target)
 
+    def register_fade(self, fade='P', beats=(('p1', 20), ('p2', 20), ('p3', 20)),
+                      *, session='R1', fixture='F1'):
+        return self.post('/fade', session=session, fixture=fixture, fade=fade,
+                         beats=[{'beat': beat, 'delta': delta} for beat, delta in beats])
+
+    def trigger_beat(self, beat, *, fade='P', session='R1'):
+        return self.post('/fade/beat', session=session, fade=fade, beat=beat)
+
+    def fade_plan(self, fade='P', *, session='R1'):
+        return self.get('/fade', session=session, fade=fade)
+
     def current(self, session='R1', fixture='F1'):
         return self.get('/current', onsite=True, session=session, fixture=fixture)
 

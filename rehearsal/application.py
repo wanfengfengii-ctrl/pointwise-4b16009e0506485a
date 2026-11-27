@@ -4,6 +4,8 @@ from http.server import ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from desk.adjustments import submit_adjustment
+from desk.fade_book import ensure_fade_book_schema
+from desk.fades import read_fade, submit_fade, submit_fade_beat
 from desk.receipts import read_receipt
 from desk.request_book import ensure_request_schema
 from desk.withdrawals import submit_withdrawal
@@ -29,6 +31,7 @@ def initialize_console_store(path):
         ensure_binding_schema(db)
         ensure_request_schema(db)
         ensure_archive_schema(db)
+        ensure_fade_book_schema(db)
 
 
 class ConsoleHandler(JsonHandler):
@@ -45,6 +48,8 @@ class ConsoleHandler(JsonHandler):
         if route == '/receipt':
             return read_receipt(path, self.server.lamp, text_field(query, 'session'),
                                 text_field(query, 'action'))
+        if route == '/fade':
+            return read_fade(path, self.server.lamp, query)
         with database(path) as db:
             if route == '/report':
                 report = read_report(db, text_field(query, 'report'))
@@ -79,6 +84,10 @@ class ConsoleHandler(JsonHandler):
             return submit_adjustment(path, lamp, body)
         if route == '/withdraw':
             return submit_withdrawal(path, lamp, body)
+        if route == '/fade':
+            return submit_fade(path, lamp, body)
+        if route == '/fade/beat':
+            return submit_fade_beat(path, lamp, body)
         if route == '/close':
             return close_session(path, lamp, text_field(body, 'session'))
         if route in ('/fixture', '/draft', '/proof'):

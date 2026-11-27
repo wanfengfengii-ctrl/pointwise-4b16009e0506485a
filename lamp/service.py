@@ -11,6 +11,7 @@ from lamp.commands import (
     seal_session,
 )
 from lamp.emissions import read_current
+from lamp.fades import read_fade, register_fade, trigger_beat
 from lamp.local import submit_local_adjustment
 from service_support import JsonHandler, Problem, database, level_map, request_json, text_field
 
@@ -49,6 +50,8 @@ class LampHandler(JsonHandler):
             except ValueError as exc:
                 raise Problem(400, 'invalid_cutoff') from exc
             return read_sealed_cut(path, session, cutoff)
+        if route == '/fade':
+            return read_fade(path, text_field(query, 'session'), text_field(query, 'fade'))
         raise Problem(404, 'unknown_route')
 
     def _post(self):
@@ -59,6 +62,10 @@ class LampHandler(JsonHandler):
             return submit_local_adjustment(path, body)
         if route == '/command':
             return execute_desk_command(path, body)
+        if route == '/fade':
+            return register_fade(path, body)
+        if route == '/fade/beat':
+            return trigger_beat(path, body)
         if route == '/initialize':
             return initialize_session(path, text_field(body, 'session'),
                                       text_field(body, 'edition'), level_map(body))
@@ -89,6 +96,19 @@ class LampClient:
 
     def submit_command(self, command):
         return request_json(self.base, '/command', body=command)
+
+    def register_fade(self, session, fixture, fade, beats):
+        return request_json(self.base, '/fade', body={
+            'session': session, 'fixture': fixture, 'fade': fade, 'beats': beats,
+        })
+
+    def trigger_fade_beat(self, session, fade, beat):
+        return request_json(self.base, '/fade/beat', body={
+            'session': session, 'fade': fade, 'beat': beat,
+        })
+
+    def read_fade(self, session, fade):
+        return request_json(self.base, '/fade', query={'session': session, 'fade': fade})
 
     def read_first_emission(self, session, source, action):
         return request_json(self.base, '/first', query={

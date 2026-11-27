@@ -29,6 +29,9 @@ def collect_sources(timeline: list[TimelineEntry]):
         elif entry.kind == 'adjust':
             if entry.source not in ('desk', 'local') or entry.target is not None:
                 raise Problem(503, 'cut_inconsistent')
+        elif entry.kind == 'fade':
+            if entry.source != 'desk' or entry.target is not None:
+                raise Problem(503, 'cut_inconsistent')
         elif entry.kind == 'initial':
             if entry.source != 'initial' or entry.action != entry.fixture or entry.target is not None:
                 raise Problem(503, 'cut_inconsistent')

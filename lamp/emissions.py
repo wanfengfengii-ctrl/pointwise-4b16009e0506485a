@@ -19,7 +19,7 @@ def ensure_emission_schema(db):
         fixture TEXT NOT NULL,
         seq INTEGER NOT NULL CHECK (seq > 0),
         source TEXT NOT NULL CHECK (source IN ('initial', 'desk', 'local')),
-        kind TEXT NOT NULL CHECK (kind IN ('initial', 'adjust', 'withdraw')),
+        kind TEXT NOT NULL CHECK (kind IN ('initial', 'adjust', 'withdraw', 'fade')),
         action TEXT NOT NULL,
         level INTEGER NOT NULL CHECK (level BETWEEN 0 AND 100),
         target TEXT,

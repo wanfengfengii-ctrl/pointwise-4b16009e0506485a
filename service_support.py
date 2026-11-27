@@ -50,6 +50,25 @@ def level_map(data):
     return levels
 
 
+def fade_beats_field(data):
+    beats = data.get('beats')
+    if not isinstance(beats, list) or not beats:
+        raise Problem(400, 'invalid_beats')
+    seen = set()
+    parsed = []
+    for item in beats:
+        if not isinstance(item, dict):
+            raise Problem(400, 'invalid_beats')
+        beat = item.get('beat')
+        if not isinstance(beat, str) or not beat.strip():
+            raise Problem(400, 'invalid_beat')
+        if beat in seen:
+            raise Problem(400, 'invalid_beats')
+        seen.add(beat)
+        parsed.append({'beat': beat, 'delta': integer_field(item, 'delta')})
+    return parsed
+
+
 def valid_level(value):
     return type(value) is int and 0 <= value <= 100
 
